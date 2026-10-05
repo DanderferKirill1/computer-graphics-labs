@@ -47,6 +47,11 @@ FetchContent_Declare(
 	GIT_REPOSITORY https://github.com/ocornut/imgui.git
 	GIT_TAG v1.92.9
 )
+FetchContent_Declare(
+    glm
+    GIT_REPOSITORY https://github.com/g-truc/glm.git
+    GIT_TAG 1.0.1
+)
 
 find_package(Vulkan REQUIRED)
 
@@ -55,19 +60,23 @@ set(GLFW_BUILD_EXAMPLES OFF)
 set(GLFW_BUILD_TESTS OFF)
 set(GLFW_BUILD_DOCS OFF)
 
+
+
 FetchContent_MakeAvailable(
-	glfw
-	vk-bootstrap
-	VulkanMemoryAllocator
-	imgui
+    glfw
+    vk-bootstrap
+    VulkanMemoryAllocator
+    imgui
+    glm
 )
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
-	glfw
-	Vulkan::Vulkan
-	vk-bootstrap::vk-bootstrap
-	GPUOpen::VulkanMemoryAllocator
-)
+    glfw
+    Vulkan::Vulkan
+    vk-bootstrap::vk-bootstrap
+    GPUOpen::VulkanMemoryAllocator
+    glm::glm
+)	
 
 target_include_directories(${PROJECT_NAME} PRIVATE ${imgui_SOURCE_DIR} ${imgui_SOURCE_DIR}/backends)
 target_sources(${PROJECT_NAME} PRIVATE
@@ -82,6 +91,7 @@ target_sources(${PROJECT_NAME} PRIVATE
 
 # Compile shaders
 find_program(GLSLC_FOUND glslc)
+message(STATUS "GLSLC_FOUND = ${GLSLC_FOUND}")
 if(GLSLC_FOUND)
 	set(_SHADER_BINARIES)
 
@@ -100,11 +110,8 @@ if(GLSLC_FOUND)
 		list(APPEND _SHADER_BINARIES ${SHADER_BINARY_PATH})
 	endmacro()
 
-	# To compile shader file, use compile_shader function with a file name
-	# of a shader inside shaders directory. See example below:
-
-	# compile_shader(example.vert)
-	# compile_shader(example.frag)
+	compile_shader(octahedron.vert)
+	compile_shader(octahedron.frag)
 
 	add_custom_target(shaders DEPENDS ${_SHADER_BINARIES})
 	add_dependencies(${PROJECT_NAME} shaders)
