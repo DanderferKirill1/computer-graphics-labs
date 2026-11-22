@@ -112,6 +112,8 @@ if(GLSLC_FOUND)
 
 	compile_shader(octahedron.vert)
 	compile_shader(octahedron.frag)
+	compile_shader(visualizer.vert)
+	compile_shader(visualizer.frag)
 
 	add_custom_target(shaders DEPENDS ${_SHADER_BINARIES})
 	add_dependencies(${PROJECT_NAME} shaders)
