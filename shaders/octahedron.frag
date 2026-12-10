@@ -48,6 +48,11 @@ layout(std430, set = 0, binding = 2) buffer SpotLights {
 layout(location = 0) out vec4 out_color;
 
 // Функция расчета Блинн-Фонга
+layout(location=7) in vec2 texcoord;
+layout(set=1,binding=1) uniform sampler2D albedoMap;
+layout(set=1,binding=2) uniform sampler2D specularMap;
+layout(set=1,binding=3) uniform sampler2D emissiveMap;
+layout(push_constant) uniform Effect {float time; int enabled;} effect;
 vec3 calculate_blinn_phong(vec3 light_dir, vec3 light_color, vec3 normal, vec3 view_dir, vec3 base_color) {
     // Диффузная (материальная) составляющая
     float diff = max(dot(normal, light_dir), 0.0);
@@ -56,7 +61,7 @@ vec3 calculate_blinn_phong(vec3 light_dir, vec3 light_color, vec3 normal, vec3 v
     // Зеркальная (блик) составляющая
     vec3 halfway_dir = normalize(light_dir + view_dir);
     float spec = pow(max(dot(normal, halfway_dir), 0.0), frag_shininess);
-    vec3 specular = spec * light_color * frag_spec_color;
+    vec3 specular = spec * light_color * frag_spec_color * texture(specularMap,texcoord).rgb;
 
     return diffuse + specular;
 }
@@ -66,12 +71,19 @@ void main() {
     vec3 view_dir = normalize(frag_view_pos - frag_pos);
     
     // Базовый фоновый свет
-    vec3 result = frag_ambient * frag_color;
+    vec3 base=texture(albedoMap,texcoord).rgb;
+    if(effect.enabled!=0){
+        vec2 shift=vec2(sin(effect.time),cos(effect.time))*0.15;
+        base=mix(base,texture(albedoMap,texcoord*2.0+shift).rgb,0.4);
+        base*=0.85+0.15*cos(effect.time+vec3(0,2,4));
+    }
+    base*=frag_color;
+    vec3 result=frag_ambient*base;
 
     // 1. Направленный свет (Directional Light)
     vec3 dir_light_vec = normalize(-scene.directional_light_direction.xyz);
     vec3 dir_col = scene.directional_light_color.rgb * scene.directional_light_direction.w;
-    result += calculate_blinn_phong(dir_light_vec, dir_col, normal, view_dir, frag_color);
+    result += calculate_blinn_phong(dir_light_vec, dir_col, normal, view_dir, base);
 
     // 2. Точечные источники (Point Lights)
     for (uint i = 0; i < scene.point_light_count; ++i) {
@@ -83,7 +95,7 @@ void main() {
         float attenuation = 1.0 / (dist * dist);
         vec3 light_col = point_lights[i].color.rgb * point_lights[i].position.w * attenuation;
         
-        result += calculate_blinn_phong(light_dir, light_col, normal, view_dir, frag_color);
+        result += calculate_blinn_phong(light_dir, light_col, normal, view_dir, base);
     }
 
     // 3. Прожекторы (Spot Lights)
@@ -102,10 +114,11 @@ void main() {
         
         vec3 light_col = spot_lights[i].color.rgb * spot_lights[i].position.w * attenuation * intensity;
         
-        result += calculate_blinn_phong(light_dir, light_col, normal, view_dir, frag_color);
+        result += calculate_blinn_phong(light_dir, light_col, normal, view_dir, base);
     }
 
     // Гамма-коррекция (делает картинку яркой и сочной)
+    result += texture(emissiveMap,texcoord).rgb;
     result = pow(result, vec3(1.0 / 2.2));
     
     out_color = vec4(result, 1.0);

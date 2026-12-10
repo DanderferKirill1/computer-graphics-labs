@@ -35,7 +35,10 @@ layout(location = 4) out float frag_shininess;
 layout(location = 5) out vec3 frag_view_pos;
 layout(location = 6) out vec3 frag_ambient;
 
+layout(location=2) in vec2 uv;
+layout(location=7) out vec2 texcoord;
 void main() {
+    texcoord=uv;
     // Переводим вершину в мировые координаты
     vec4 world_pos = model.model * vec4(in_position, 1.0);
     frag_pos = world_pos.xyz;

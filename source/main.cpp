@@ -17,7 +17,7 @@ namespace {
 constexpr int32_t default_window_width = 1280;
 constexpr int32_t default_window_height = 720;
 
-constexpr char default_window_title[] = "Vulkan Starter App";
+constexpr char default_window_title[] = "Lab 3 - Octahedron Texture Mapping";
 
 GLFWwindow* glfw_window;
 
@@ -79,10 +79,12 @@ int main() {
 		ImGui_ImplGlfw_NewFrame();
 
 		ImGui::NewFrame();
-		application::update(time);
+		graphics::internal::FrameData fd = graphics::internal::prepare();
+        if (!fd.command_buffer) { status = EXIT_FAILURE; break; }
+        application::update(time);
 		ImGui::Render();
 
-		graphics::internal::FrameData fd = graphics::internal::prepare();
+		
 		application::render(fd);
 		graphics::internal::submitAndPresent();
 	}
@@ -99,5 +101,6 @@ err_imgui_init:
 err_null_window:
 	glfwTerminate();
 
-	return 0;
+	return status;
 }
+
